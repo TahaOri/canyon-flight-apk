@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>هم‌پیام</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-row">
+          <div class="brand-wrap">
+            <div class="brand-badge">H</div>
+            <div>
+              <div class="brand-name">هم‌پیام</div>
+              <div class="brand-sub">شبکه‌ی شخصی</div>
+            </div>
+          </div>
+          <button class="icon-btn" id="newChatBtn" aria-label="چت جدید">＋</button>
+        </div>
+
+        <div class="search-box">
+          <span>⌕</span>
+          <input id="searchInput" type="text" placeholder="جست‌وجو" />
+        </div>
+
+        <div class="sidebar-tabs">
+          <button class="tab active" data-tab="chats">چت‌ها</button>
+          <button class="tab" data-tab="contacts">مخاطبین</button>
+          <button class="tab" data-tab="groups">گروه‌ها</button>
+          <button class="tab" data-tab="calls">تماس‌ها</button>
+        </div>
+
+        <div id="chatList" class="chat-list" aria-live="polite"></div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="chat-header">
+          <div class="chat-user">
+            <div class="avatar large" id="headerAvatar">A</div>
+            <div>
+              <div class="user-name" id="headerName">انتخاب کنید</div>
+              <div class="status-line" id="headerStatus">آفلاین</div>
+            </div>
+          </div>
+          <div class="chat-actions">
+            <button class="icon-btn" aria-label="جست‌وجو در گفتگو">⌕</button>
+            <button class="icon-btn" aria-label="تماس">☎</button>
+            <button class="icon-btn" aria-label="بیشتر">⋮</button>
+          </div>
+        </header>
+
+        <section id="emptyState" class="empty-state hidden">
+          <div class="empty-card">
+            <div class="empty-emoji">💬</div>
+            <h2>چت را انتخاب کنید</h2>
+            <p>یک گفتگو را از سمت چپ انتخاب کنید تا پیام‌ها نمایش داده شوند.</p>
+          </div>
+        </section>
+
+        <section id="chatView" class="chat-view">
+          <div id="messageContainer" class="message-container" aria-live="polite"></div>
+
+          <div class="composer">
+            <button class="attach-btn" id="emojiBtn" aria-label="ایموجی">😊</button>
+            <button class="attach-btn" id="fileBtn" aria-label="ضمیمه">＋</button>
+            <textarea id="composerInput" rows="1" placeholder="پیام شما..."></textarea>
+            <button id="sendBtn" class="send-btn">ارسال</button>
+          </div>
+        </section>
+      </main>
+
+      <aside class="detail-panel">
+        <div class="detail-card profile-card">
+          <div class="avatar huge" id="detailAvatar">A</div>
+          <div class="detail-name" id="detailName">نام</div>
+          <div class="detail-status" id="detailStatus">آنلاین</div>
+        </div>
+
+        <div class="detail-card">
+          <div class="panel-title">گزینه‌ها</div>
+          <div class="option-list">
+            <button>پروفایل</button>
+            <button>تنظیمات اعلان</button>
+            <button>حریم خصوصی</button>
+            <button>اشتراک‌گذاری</button>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <div class="panel-title">مرور سریع</div>
+          <div class="mini-stat-grid">
+            <div>
+              <strong id="statMessages">128</strong>
+              <span>پیام</span>
+            </div>
+            <div>
+              <strong id="statPhotos">14</strong>
+              <span>عکس</span>
+            </div>
+            <div>
+              <strong id="statCalls">9</strong>
+              <span>تماس</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
