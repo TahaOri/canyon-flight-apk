@@ -1,0 +1,9 @@
+{
+  "appId": "com.canyonflight.game",
+  "appName": "پرواز در دره",
+  "webDir": "www",
+  "backgroundColor": "#101b2c",
+  "android": {
+    "allowMixedContent": false
+  }
+}

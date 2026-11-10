@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101b2c">
+<title>پرواز در دره</title>
+<style>
+:root{color-scheme:dark;--glass:rgba(12,21,34,.68);--line:rgba(255,255,255,.2);--gold:#ffcf77;--white:#fff8e9}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2c;color:var(--white);font-family:Tahoma,"Vazirmatn",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}button{font:inherit;color:inherit;border:0;cursor:pointer}#hud{position:fixed;inset:calc(env(safe-area-inset-top) + 14px) 14px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 8px #000}.stat{min-width:76px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--glass);backdrop-filter:blur(8px);font-size:11px;color:#cad7e5}.stat b{display:block;color:white;font-size:23px;margin-top:3px;font-variant-numeric:tabular-nums}.stat.center{text-align:center}.stat.left{text-align:left}#status{position:fixed;top:calc(env(safe-area-inset-top) + 76px);left:0;right:0;text-align:center;font-weight:700;color:#fff4d7;text-shadow:0 2px 10px #000;pointer-events:none}.panel{position:fixed;z-index:5;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:24px;background:linear-gradient(180deg,rgba(8,15,27,.34),rgba(8,15,27,.72));overflow:auto}.panel.hidden{display:none}.brand{font-size:12px;letter-spacing:2px;color:#ffdca5}.panel h1{font-size:clamp(34px,10vw,56px);line-height:1.2;margin:0;text-shadow:0 5px 25px rgba(0,0,0,.7)}.panel p{max-width:340px;color:#e3e7e9;line-height:1.9;font-size:14px;margin:0}.tag{border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.09);padding:8px 15px;font-size:12px}.primary{background:linear-gradient(135deg,#ffe3a2,#f3a34e);color:#32200e;font-weight:900;padding:14px 42px;border-radius:999px;box-shadow:0 8px 26px #0006;font-size:17px}.secondary{padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.12);font-size:13px}.big{font-size:60px;font-weight:900;color:var(--gold);line-height:1}.credit{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 9px);left:0;right:0;text-align:center;color:#fff9;font-size:11px;pointer-events:none}.mobile-controls{position:fixed;z-index:3;bottom:calc(env(safe-area-inset-bottom) + 24px);left:50%;transform:translateX(-50%);width:min(74vw,290px);height:132px;border-radius:26px;border:1px solid rgba(255,255,255,.34);background:rgba(10,18,30,.24);backdrop-filter:blur(3px);touch-action:none}.mobile-controls:before,.mobile-controls:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffffff33}.mobile-controls:before{width:1px;height:76%}.mobile-controls:after{height:1px;width:76%}.mobile-controls.hidden{display:none}#knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffb85f);box-shadow:0 5px 18px #0008;pointer-events:none}.hint{position:absolute;bottom:5px;left:0;right:0;color:#fffd;font-size:10px;text-shadow:0 1px 5px #000}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="stat">امتیاز<b id="score">۰</b></div><div class="stat center">سرعت<b id="speed">۰</b></div><div class="stat left">رکورد<b id="best">۰</b></div></div>
+<div id="status"></div>
+<div id="controls" class="mobile-controls hidden"><div id="knob"></div><div class="hint">برای هدایت انگشت را بکش</div></div>
+<section id="menu" class="panel"><div class="brand">CANYON FLIGHT · 3D</div><h1>✈️ پرواز در دره</h1><p>در دل دره پرواز کن، از حلقه‌ها عبور کن و تا می‌توانی سکه جمع کن.<br>روی گوشی از جوی‌استیک استفاده کن؛ روی رایانه کلیدهای جهت‌دار یا WASD.</p><div class="tag">محیط سه‌بعدی پویا · رکورد شخصی · کنترل لمسی</div><button id="start" class="primary">شروع پرواز</button><div class="credit">ساخته‌شده با عشق · @TTTTAT1T</div></section>
+<section id="over" class="panel hidden"><div class="brand">پرواز به پایان رسید</div><h1 id="resultTitle">پایان پرواز</h1><div id="finalScore" class="big">۰</div><p id="resultText"></p><button id="again" class="primary">پرواز دوباره</button><button id="home" class="secondary">منوی اصلی</button><div class="credit">سازنده: @TTTTAT1T</div></section>
+<script src="lib/three.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),fmt=n=>Math.floor(n).toLocaleString('fa-IR');
+let renderer,scene,camera,clock,plane,propeller,world=[],coins=[],gates=[],particles=[],state='menu',score=0,best=0,speed=0,elapsed=0,travel=0,spawnAt=0,tx=0,ty=0,down=false,shake=0;
+try{best=Number(localStorage.getItem('canyon-flight-best')||0)}catch(e){} $('best').textContent=fmt(best);
+const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,flatShading:true});
+function init(){
+ renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x82b9dc);scene.fog=new THREE.FogExp2(0x9ab8bf,.012);
+ camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,450);camera.position.set(0,3.8,11);
+ scene.add(new THREE.HemisphereLight(0xd7efff,0x684d39,1.3));const sun=new THREE.DirectionalLight(0xffdfb1,2.1);sun.position.set(-15,25,15);scene.add(sun);
+ const sunBall=new THREE.Mesh(new THREE.SphereGeometry(5,20,16),new THREE.MeshBasicMaterial({color:0xffe6bb}));sunBall.position.set(-36,29,-175);scene.add(sunBall);
+ buildCanyon();buildPlane();buildSky();addEventListener('resize',resize);resize();clock=new THREE.Clock();requestAnimationFrame(frame);
+}
+function resize(){if(!renderer)return;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function buildCanyon(){
+ const floorMat=mat(0xc18960),rockPalette=[0x8e5846,0xa96c50,0x765044,0xb47c5b,0x65463d];
+ for(let i=0;i<42;i++){
+  const z=-i*9;const floor=new THREE.Mesh(new THREE.BoxGeometry(18,.7,10),floorMat);floor.position.set(0,-6,z);scene.add(floor);world.push({mesh:floor,kind:'floor',index:i});
+  for(const side of [-1,1]){
+   const h=rand(16,31),w=rand(5,9),geo=new THREE.ConeGeometry(1,1,5,3);geo.rotateY(rand(-.3,.3));const rock=new THREE.Mesh(geo,mat(rockPalette[Math.floor(Math.random()*rockPalette.length)]));rock.scale.set(w,h,rand(8,12));rock.position.set(side*(8+w*.48),-5+h*.35,z+rand(-2,2));rock.rotation.z=side*rand(-.16,.16);scene.add(rock);world.push({mesh:rock,kind:'rock',index:i});
+   // layered cliff ledges add scale and silhouette
+   for(let j=0;j<2;j++){const ledge=new THREE.Mesh(new THREE.BoxGeometry(rand(4,8),rand(1,3),rand(7,11)),mat(rockPalette[Math.floor(Math.random()*rockPalette.length)]));ledge.position.set(side*rand(8,12),rand(-1,7),z+rand(-4,4));ledge.rotation.z=side*rand(-.2,.2);scene.add(ledge);world.push({mesh:ledge,kind:'ledge',index:i})}
+  }
+ }
+ // distant mountain silhouettes
+ for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(rand(10,24),rand(28,60),5),mat(i%2?0x80675e:0x9b7663));m.position.set(rand(-100,100),rand(5,18),-150-rand(0,240));scene.add(m)}
+}
+function buildPlane(){
+ plane=new THREE.Group();const fuselage=new THREE.Mesh(new THREE.CapsuleGeometry(.37,1.7,4,8),mat(0xf4eee2,.38,.24));fuselage.rotation.x=Math.PI/2;plane.add(fuselage);
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.38,.9,12),mat(0xc9382d,.4,.15));nose.rotation.x=-Math.PI/2;nose.position.z=-1.38;plane.add(nose);
+ const wing=new THREE.Mesh(new THREE.BoxGeometry(3.35,.13,.85),mat(0xd84b3e,.4,.16));wing.position.set(0,-.02,-.1);plane.add(wing);
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(1.25,.1,.42),mat(0xd84b3e,.4,.12));tail.position.set(0,.05,.92);plane.add(tail);
+ const fin=new THREE.Mesh(new THREE.BoxGeometry(.12,.62,.48),mat(0xb72d27,.42,.12));fin.position.set(0,.34,.92);plane.add(fin);
+ const cockpit=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),new THREE.MeshPhysicalMaterial({color:0x66c7ed,metalness:.2,roughness:.12,transparent:true,opacity:.85}));cockpit.position.set(0,.25,-.42);cockpit.scale.set(1,.72,1.2);plane.add(cockpit);
+ propeller=new THREE.Mesh(new THREE.BoxGeometry(.09,1.55,.09),mat(0x3c3934,.5,.3));propeller.position.z=-1.85;plane.add(propeller);
+ for(const x of [-1.6,1.6]){const glow=new THREE.PointLight(x<0?0xff4035:0x55ff95,1.2,5);glow.position.set(x,0,-.15);plane.add(glow)}
+ plane.position.set(0,0,0);scene.add(plane);
+}
+function buildSky(){
+ const stars=new THREE.BufferGeometry(),p=[];for(let i=0;i<450;i++)p.push(rand(-150,150),rand(-25,100),rand(-360,-20));stars.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xffffff,size:.55,transparent:true,opacity:.8})));
+}
+function addGate(z){const g=new THREE.Group(),x=rand(-4.2,4.2),y=rand(-1.6,2.8),r=rand(2,2.8);const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.19,10,40),new THREE.MeshStandardMaterial({color:0xffc95b,emissive:0x9c4a0b,emissiveIntensity:.65,metalness:.65,roughness:.28}));g.add(ring);const inner=new THREE.Mesh(new THREE.TorusGeometry(r-.26,.045,6,40),new THREE.MeshBasicMaterial({color:0xfff1b3}));g.add(inner);g.position.set(x,y,z);scene.add(g);gates.push({mesh:g,x,y,r,passed:false})}
+function addCoin(z,x,y){const group=new THREE.Group(),coin=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.12,24),new THREE.MeshStandardMaterial({color:0xffd34e,metalness:.82,roughness:.2,emissive:0x8f4c00,emissiveIntensity:.28}));coin.rotation.x=Math.PI/2;group.add(coin);const halo=new THREE.Mesh(new THREE.TorusGeometry(.61,.035,6,24),new THREE.MeshBasicMaterial({color:0xffed9b,transparent:true,opacity:.8}));group.add(halo);group.position.set(x,y,z);scene.add(group);coins.push(group)}
+function spawn(){const z=-230,gateX=rand(-4,4),gateY=rand(-1.5,2.5);addGate(z);for(let i=0;i<3;i++)addCoin(z-13-i*4,gateX+rand(-.7,.7),gateY+rand(-.6,.6));spawnAt=travel+rand(68,86)}
+function reset(){for(const o of [...coins,...gates])scene.remove(o.mesh||o);coins=[];gates=[];score=0;elapsed=0;travel=0;spawnAt=32;speed=34;tx=0;ty=0;shake=0;plane.position.set(0,0,0);plane.rotation.set(0,0,0);$('score').textContent=fmt(score);$('speed').textContent=fmt(speed*3);$('status').textContent=''}
+function start(){reset();state='play';$('menu').classList.add('hidden');$('over').classList.add('hidden');$('controls').classList.remove('hidden')}
+function finish(){if(state!=='play')return;state='over';$('controls').classList.add('hidden');const final=Math.floor(score);const record=final>best;if(record){best=final;try{localStorage.setItem('canyon-flight-best',String(best))}catch(e){}}$('best').textContent=fmt(best);$('finalScore').textContent=fmt(final);$('resultTitle').textContent=record?'🏆 رکورد تازه!':'پایان پرواز';$('resultText').textContent=`امتیاز ${fmt(final)} · مدت پرواز ${fmt(elapsed)} ثانیه${record?' · رکورد جدید ثبت شد!':''}`;$('over').classList.remove('hidden')}
+function collect(o){scene.remove(o);coins=coins.filter(c=>c!==o);score+=100;$('score').textContent=fmt(score)}
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(state==='play')update(dt);else{propeller.rotation.z+=dt*13;renderer.render(scene,camera)}}
+function update(dt){elapsed+=dt;speed=Math.min(34+elapsed*1.35,100);travel+=speed*dt;const smooth=1-Math.pow(.0008,dt);plane.position.x+=(tx*6.2-plane.position.x)*smooth;plane.position.y+=(ty*3.7-plane.position.y)*smooth;plane.position.x=clamp(plane.position.x,-6.4,6.4);plane.position.y=clamp(plane.position.y,-3.6,4.3);plane.rotation.z=clamp(-(tx*6.2-plane.position.x)*.14,-.6,.6);plane.rotation.x=clamp((ty*3.7-plane.position.y)*.07,-.35,.35);propeller.rotation.z+=dt*speed*1.6;
+ const dz=speed*dt;for(const o of world){o.mesh.position.z+=dz;if(o.mesh.position.z>18)o.mesh.position.z-=378}for(const g of gates){g.mesh.position.z+=dz;g.mesh.rotation.z+=dt*.15;if(!g.passed&&g.mesh.position.z>=-1){g.passed=true;const dx=plane.position.x-g.x,dy=plane.position.y-g.y;if(Math.hypot(dx,dy)<g.r-.55){score+=250;$('score').textContent=fmt(score);$('status').textContent='عالی! عبور تمیز +۲۵۰';setTimeout(()=>{if(state==='play')$('status').textContent=''},700)}else{shake=.25}}}gates=gates.filter(g=>{if(g.mesh.position.z>14){scene.remove(g.mesh);return false}return true});for(const c of coins){c.position.z+=dz;c.rotation.y+=dt*2.7;if(c.position.z>=-1&&c.position.z<=2&&Math.hypot(c.position.x-plane.position.x,c.position.y-plane.position.y)<1.55)collect(c)}coins=coins.filter(c=>c.position.z<=14);if(travel>=spawnAt)spawn();score+=dt*speed*.12;$('score').textContent=fmt(score);$('speed').textContent=fmt(speed*3);camera.position.x+=(plane.position.x*.48-camera.position.x)*(1-Math.pow(.01,dt));camera.position.y+=(plane.position.y*.35+3.1-camera.position.y)*(1-Math.pow(.01,dt));camera.position.z=8+shake*rand(-1,1);camera.lookAt(plane.position.x*.35,plane.position.y*.25,-24);shake=Math.max(0,shake-dt);renderer.render(scene,camera)}
+const pad=$('controls'),knob=$('knob');function padMove(e){const r=pad.getBoundingClientRect(),nx=clamp(((e.clientX-r.left)/r.width-.5)*2,-1,1),ny=clamp(((e.clientY-r.top)/r.height-.5)*2,-1,1);tx=nx;ty=-ny;knob.style.left=(50+nx*40)+'%';knob.style.top=(50+ny*40)+'%'}pad.addEventListener('pointerdown',e=>{down=true;pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(down)padMove(e)});pad.addEventListener('pointerup',()=>down=false);pad.addEventListener('pointercancel',()=>down=false);addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')tx=Math.max(-1,tx-.14);if(k==='arrowright'||k==='d')tx=Math.min(1,tx+.14);if(k==='arrowup'||k==='w')ty=Math.min(1,ty+.14);if(k==='arrowdown'||k==='s')ty=Math.max(-1,ty-.14)});addEventListener('keyup',e=>{if(['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].includes(e.key.toLowerCase())){tx*=.7;ty*=.7}});
+$('start').onclick=start;$('again').onclick=start;$('home').onclick=()=>{$('over').classList.add('hidden');$('menu').classList.remove('hidden');state='menu'};
+try{init()}catch(e){console.error(e);$('menu').querySelector('p').textContent='بازی بارگذاری نشد؛ لطفاً دستگاهی با پشتیبانی WebGL را امتحان کن.'}
+})();
+</script>
+</body>
+</html>
