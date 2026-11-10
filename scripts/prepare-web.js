@@ -4,52 +4,39 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'www');
 const lib = path.join(out, 'lib');
+const sourceHtml = path.join(root, 'index.html');
 const three = path.join(root, 'node_modules', 'three', 'build', 'three.min.js');
 
 if (!fs.existsSync(three)) {
   console.error('Three.js is missing. Run `npm install` first.');
   process.exit(1);
 }
+if (!fs.existsSync(sourceHtml)) {
+  console.error('index.html is missing from the project root.');
+  process.exit(1);
+}
+
 fs.mkdirSync(lib, { recursive: true });
-fs.copyFileSync(path.join(root, 'index.html'), path.join(out, 'index.html'));
 fs.copyFileSync(three, path.join(lib, 'three.min.js'));
 
-// Add collision rules and visual polish to the source before bundling the app.
-const htmlPath = path.join(out, 'index.html');
-let html = fs.readFileSync(htmlPath, 'utf8');
-const patches = [
-  [
-    'plane.position.x=clamp(plane.position.x,-6.4,6.4);plane.position.y=clamp(plane.position.y,-3.6,4.3);',
-    "if(Math.abs(plane.position.x)>5.55||plane.position.y>3.65||plane.position.y< -3.35){shake=.9;finish();$('resultTitle').textContent='💥 به دیواره‌ی دره خوردی';$('resultText').textContent='برای زنده ماندن، داخل دره پرواز کن.';return}plane.position.x=clamp(plane.position.x,-6.4,6.4);plane.position.y=clamp(plane.position.y,-3.6,4.3);",
-    'play-area collision boundaries'
-  ],
-  [
-    'else{shake=.25}',
-    "else{shake=.9;finish();$('resultTitle').textContent='💥 از حلقه جا ماندی';$('resultText').textContent='از مرکز حلقه عبور کن تا پرواز ادامه پیدا کند.';return}",
-    'missed-gate collision'
-  ],
-  [
-    'renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));',
-    'renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;',
-    'mobile-friendly shadow rendering'
-  ],
-  [
-    'const sun=new THREE.DirectionalLight(0xffdfb1,2.1);sun.position.set(-15,25,15);scene.add(sun);',
-    'const sun=new THREE.DirectionalLight(0xffdfb1,2.1);sun.position.set(-15,25,15);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-25;sun.shadow.camera.right=25;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;scene.add(sun);',
-    'directional sunlight and soft shadows'
-  ],
-  [
-    'buildCanyon();buildPlane();buildSky();addEventListener',
-    'buildCanyon();buildPlane();buildSky();scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});addEventListener',
-    'scene shadow details'
-  ]
-];
-for (const [needle, replacement, description] of patches) {
-  if (!html.includes(needle)) {
-    console.error(`Could not apply game enhancement: ${description}. Source layout has changed.`);
+// Keep the build step in sync with the current game source. Give the player
+// enough steering range to actually reach the canyon collision limits.
+let html = fs.readFileSync(sourceHtml, 'utf8');
+const oldSteering = 'desiredX=tx*6.25,desiredY=ty*3.65';
+const newSteering = 'desiredX=tx*7.2,desiredY=ty*5.2';
+if (html.includes(oldSteering)) {
+  html = html.replace(oldSteering, newSteering);
+} else if (!html.includes(newSteering)) {
+  console.error('Could not find the game steering limits in index.html; refusing to build an unexpected version.');
+  process.exit(1);
+}
+
+for (const required of ['function finish(', 'از حلقه جا ماندی', 'به دیواره‌ی صخره‌ای دره خوردی']) {
+  if (!html.includes(required)) {
+    console.error(`Game source is missing expected crash behavior: ${required}`);
     process.exit(1);
   }
-  html = html.replace(needle, replacement);
 }
-fs.writeFileSync(htmlPath, html);
-console.log('Web app prepared in www/ with collisions and visual enhancements.');
+
+fs.writeFileSync(path.join(out, 'index.html'), html);
+console.log('Web app prepared in www/ with the current game, crash rules, and mobile steering range.');
