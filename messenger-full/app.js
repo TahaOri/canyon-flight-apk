@@ -2,124 +2,165 @@ const API_BASE = '/api';
 
 const state = {
   user: null,
+  token: localStorage.getItem('hamPayamToken') || '',
   chats: [],
-  selectedChatId: null,
   contacts: [],
-  tab: 'all',
-  modalOpen: false,
+  selectedChatId: null,
+  activeTab: 'all',
   search: ''
 };
 
 const authScreen = document.getElementById('authScreen');
 const appShell = document.getElementById('appShell');
-const loginForm = document.getElementById('loginForm');
-const registerForm = document.getElementById('registerForm');
 const chatList = document.getElementById('chatList');
 const messageContainer = document.getElementById('messageContainer');
 const composerInput = document.getElementById('composerInput');
+const searchInput = document.getElementById('searchInput');
+const contactModal = document.getElementById('contactModal');
+const contactList = document.getElementById('contactList');
 const headerName = document.getElementById('headerName');
 const headerStatus = document.getElementById('headerStatus');
 const headerAvatar = document.getElementById('headerAvatar');
 const detailName = document.getElementById('detailName');
 const detailStatus = document.getElementById('detailStatus');
 const detailAvatar = document.getElementById('detailAvatar');
-const searchInput = document.getElementById('searchInput');
-const contactModal = document.getElementById('contactModal');
-const contactList = document.getElementById('contactList');
 
-async function requestJson(url, options = {}) {
-  const response = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
+function api(path, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
+    ...(options.headers || {})
+  };
+
+  return fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers
+  }).then(async (response) => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || 'Request failed');
+    }
+    return data;
   });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || 'Request failed.');
+}
+
+function persistSession() {
+  localStorage.setItem('hamPayamToken', state.token || '');
+  if (state.user) {
+    localStorage.setItem('hamPayamUser', JSON.stringify(state.user));
   }
-  return data;
+}
+
+function loadSession() {
+  const savedToken = localStorage.getItem('hamPayamToken') || '';
+  const savedUser = localStorage.getItem('hamPayamUser');
+  state.token = savedToken;
+  if (savedUser) {
+    try {
+      state.user = JSON.parse(savedUser);
+    } catch {
+      state.user = null;
+    }
+  }
 }
 
 function saveUser(user) {
   state.user = user;
-  localStorage.setItem('hamPayamUser', JSON.stringify(user));
+  persistSession();
 }
 
-function loadUser() {
-  const raw = localStorage.getItem('hamPayamUser');
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
+function logout() {
+  state.user = null;
+  state.token = '';
+  localStorage.removeItem('hamPayamToken');
+  localStorage.removeItem('hamPayamUser');
+  appShell.classList.add('hidden');
+  authScreen.classList.remove('hidden');
 }
 
 async function refreshData() {
-  if (!state.user) return;
-  const chatsRes = await requestJson(`${API_BASE}/chats?userId=${state.user.id}`);
-  state.chats = chatsRes.chats || [];
-  const usersRes = await requestJson(`${API_BASE}/users?currentUserId=${state.user.id}`);
-  state.contacts = usersRes.users || [];
-  if (!state.selectedChatId && state.chats.length) {
-    state.selectedChatId = state.chats[0].id;
+  if (!state.user || !state.token) return;
+
+  try {
+    const [chatsData, usersData] = await Promise.all([
+      api('/chats'),
+      api('/users')
+    ]);
+
+    state.chats = chatsData.chats || [];
+    state.contacts = usersData.users || [];
+
+    if (!state.selectedChatId && state.chats.length) {
+      state.selectedChatId = state.chats[0].id;
+    }
+
+    renderChats();
+    await renderMessages();
+  } catch (error) {
+    console.error(error);
+    logout();
   }
-  renderChats();
-  renderMessages();
 }
 
 async function login(username, password) {
-  const res = await requestJson(`${API_BASE}/login`, {
+  const data = await api('/login', {
     method: 'POST',
     body: JSON.stringify({ username, password })
   });
-  saveUser(res.user);
+
+  state.token = data.token;
+  saveUser(data.user);
   authScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
   await refreshData();
 }
 
 async function register(formData) {
-  const res = await requestJson(`${API_BASE}/register`, {
+  const data = await api('/register', {
     method: 'POST',
     body: JSON.stringify(formData)
   });
-  saveUser(res.user);
+
+  state.token = data.token;
+  saveUser(data.user);
   authScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
   await refreshData();
 }
 
+function getPeerForChat(chat) {
+  if (!chat) return null;
+  const otherUserId = chat.members?.find((m) => m.id !== state.user?.id)?.id;
+  return state.contacts.find((user) => user.id === otherUserId) || null;
+}
+
 function renderChats() {
-  const query = state.search.trim();
-  const filtered = state.chats.filter((chat) => {
-    const otherUserId = chat.participants.find((id) => id !== state.user.id);
-    const otherUser = state.contacts.find((user) => user.id === otherUserId) || { name: 'مخاطب' };
-    const matchesTab =
-      state.tab === 'all' ||
-      (state.tab === 'direct' && chat.type === 'direct') ||
-      (state.tab === 'groups' && chat.type === 'group');
-    const matchesSearch = !query || otherUser.name.includes(query) || chat.lastMessage.includes(query);
+  const query = (state.search || '').trim().toLowerCase();
+  const visible = state.chats.filter((chat) => {
+    const peer = getPeerForChat(chat);
+    const title = peer ? peer.name : (chat.title || 'گفتگو');
+    const msg = chat.last_message || '';
+    const matchesTab = state.activeTab === 'all' || chat.type === state.activeTab;
+    const matchesSearch = !query || title.toLowerCase().includes(query) || msg.toLowerCase().includes(query);
     return matchesTab && matchesSearch;
   });
 
   chatList.innerHTML = '';
-  filtered.forEach((chat) => {
-    const otherUserId = chat.participants.find((id) => id !== state.user.id);
-    const otherUser = state.contacts.find((user) => user.id === otherUserId) || {
-      name: 'مخاطب جدید',
-      avatar: 'N'
-    };
+  visible.forEach((chat) => {
+    const peer = getPeerForChat(chat);
+    const title = peer ? peer.name : (chat.title || 'گفتگو');
+    const avatar = peer ? (peer.avatar || title.charAt(0)) : 'گ';
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'chat-item' + (chat.id === state.selectedChatId ? ' active' : '');
     item.innerHTML = `
-      <div class="avatar">${otherUser.avatar || otherUser.name.charAt(0)}</div>
+      <div class="avatar">${avatar}</div>
       <div class="chat-meta">
         <div class="chat-title-row">
-          <span class="chat-name">${otherUser.name}</span>
-          <span class="chat-time">${new Date(chat.updatedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</span>
+          <span class="chat-name">${title}</span>
+          <span class="chat-time">${chat.last_message_time ? new Date(chat.last_message_time).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
         </div>
-        <div class="chat-snippet">${chat.lastMessage || 'هیچ پیامی وجود ندارد'}</div>
+        <div class="chat-snippet">${chat.last_message || 'هیچ پیامی وجود ندارد'}</div>
       </div>
       <span class="chat-badge">${chat.unread || ''}</span>
     `;
@@ -139,52 +180,51 @@ async function renderMessages() {
     return;
   }
 
-  const otherUserId = chat.participants.find((id) => id !== state.user.id);
-  const otherUser = state.contacts.find((user) => user.id === otherUserId) || { name: 'مخاطب', avatar: 'M' };
+  const peer = getPeerForChat(chat);
+  const title = peer ? peer.name : (chat.title || 'گفتگو');
+  const avatar = peer ? (peer.avatar || title.charAt(0)) : 'گ';
 
-  headerName.textContent = otherUser.name;
-  headerStatus.textContent = otherUser.online ? 'آنلاین' : 'آفلاین';
-  headerAvatar.textContent = otherUser.avatar || otherUser.name.charAt(0);
-  detailName.textContent = otherUser.name;
-  detailStatus.textContent = otherUser.online ? 'آنلاین' : 'آفلاین';
-  detailAvatar.textContent = otherUser.avatar || otherUser.name.charAt(0);
+  headerName.textContent = title;
+  headerStatus.textContent = peer?.online ? 'آنلاین' : 'آفلاین';
+  headerAvatar.textContent = avatar;
+  detailName.textContent = title;
+  detailStatus.textContent = peer?.online ? 'آنلاین' : 'آفلاین';
+  detailAvatar.textContent = avatar;
 
-  const response = await requestJson(`${API_BASE}/messages/${chat.id}`);
-  const messages = response.messages || [];
+  try {
+    const data = await api(`/messages/${chat.id}`);
+    const messages = data.messages || [];
+    messageContainer.innerHTML = '';
 
-  messageContainer.innerHTML = '';
-  messages.forEach((msg) => {
-    const row = document.createElement('div');
-    row.className = `message-row ${msg.senderId === state.user.id ? 'outgoing' : 'incoming'}`;
+    messages.forEach((msg) => {
+      const row = document.createElement('div');
+      row.className = 'message-row ' + (msg.sender_id === state.user.id ? 'outgoing' : 'incoming');
+      const bubble = document.createElement('div');
+      bubble.className = 'message-bubble';
+      bubble.innerHTML = `
+        <div class="text">${msg.text}</div>
+        <div class="message-meta">
+          <span>${new Date(msg.created_at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</span>
+          <span>${msg.sender_id === state.user.id ? '✓✓' : '•'}</span>
+        </div>
+      `;
+      row.appendChild(bubble);
+      messageContainer.appendChild(row);
+    });
 
-    const bubble = document.createElement('div');
-    bubble.className = 'message-bubble';
-    bubble.innerHTML = `
-      <div class="text">${msg.text}</div>
-      <div class="message-meta">
-        <span>${new Date(msg.createdAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</span>
-        <span>${msg.senderId === state.user.id ? '✓✓' : '•'}</span>
-      </div>
-    `;
-
-    row.appendChild(bubble);
-    messageContainer.appendChild(row);
-  });
-
-  messageContainer.scrollTop = messageContainer.scrollHeight;
+    messageContainer.scrollTop = messageContainer.scrollHeight;
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 async function sendMessage() {
   const text = composerInput.value.trim();
   if (!state.selectedChatId || !text) return;
 
-  await requestJson(`${API_BASE}/messages`, {
+  await api('/messages', {
     method: 'POST',
-    body: JSON.stringify({
-      chatId: state.selectedChatId,
-      senderId: state.user.id,
-      text
-    })
+    body: JSON.stringify({ chatId: state.selectedChatId, text })
   });
 
   composerInput.value = '';
@@ -192,34 +232,44 @@ async function sendMessage() {
 }
 
 async function openNewChat() {
-  const list = await requestJson(`${API_BASE}/users?currentUserId=${state.user.id}`);
-  contactList.innerHTML = '';
-  list.users.forEach((user) => {
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'contact-item';
-    row.innerHTML = `
-      <div class="contact-meta">
-        <div class="avatar">${user.avatar || user.name.charAt(0)}</div>
-        <div>
-          <div>${user.name}</div>
-          <small>${user.username}</small>
+  try {
+    const data = await api('/users');
+    contactList.innerHTML = '';
+
+    data.users.forEach((user) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'contact-item';
+      row.innerHTML = `
+        <div class="contact-meta">
+          <div class="avatar">${user.avatar || user.name.charAt(0)}</div>
+          <div>
+            <div>${user.name}</div>
+            <small>@${user.username}</small>
+          </div>
         </div>
-      </div>
-      <span>ارسال پیام</span>
-    `;
-    row.addEventListener('click', async () => {
-      const data = await requestJson(`${API_BASE}/chats`, {
-        method: 'POST',
-        body: JSON.stringify({ userId: state.user.id, otherUserId: user.id })
+        <span>ارسال پیام</span>
+      `;
+      row.addEventListener('click', async () => {
+        try {
+          const result = await api('/chats', {
+            method: 'POST',
+            body: JSON.stringify({ otherUserId: user.id })
+          });
+          state.selectedChatId = result.chat.id;
+          contactModal.classList.add('hidden');
+          await refreshData();
+        } catch (error) {
+          alert(error.message);
+        }
       });
-      state.selectedChatId = data.chat.id;
-      contactModal.classList.add('hidden');
-      await refreshData();
+      contactList.appendChild(row);
     });
-    contactList.appendChild(row);
-  });
-  contactModal.classList.remove('hidden');
+
+    contactModal.classList.remove('hidden');
+  } catch (error) {
+    alert(error.message);
+  }
 }
 
 loginForm.addEventListener('submit', async (event) => {
@@ -235,14 +285,14 @@ loginForm.addEventListener('submit', async (event) => {
 
 registerForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const formData = {
+  const payload = {
     name: document.getElementById('registerName').value.trim(),
     username: document.getElementById('registerUsername').value.trim(),
     phone: document.getElementById('registerPhone').value.trim(),
     password: document.getElementById('registerPassword').value.trim()
   };
   try {
-    await register(formData);
+    await register(payload);
   } catch (error) {
     alert(error.message);
   }
@@ -258,18 +308,18 @@ document.querySelectorAll('.auth-tab').forEach((tab) => {
   });
 });
 
-searchInput.addEventListener('input', (event) => {
-  state.search = event.target.value;
-  renderChats();
-});
-
 document.querySelectorAll('.tab').forEach((button) => {
   button.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((tab) => tab.classList.remove('active'));
     button.classList.add('active');
-    state.tab = button.dataset.tab;
+    state.activeTab = button.dataset.tab;
     renderChats();
   });
+});
+
+searchInput.addEventListener('input', (event) => {
+  state.search = event.target.value;
+  renderChats();
 });
 
 composerInput.addEventListener('keydown', (event) => {
@@ -295,10 +345,15 @@ document.getElementById('closeModalBtn').addEventListener('click', () => {
   contactModal.classList.add('hidden');
 });
 
-const savedUser = loadUser();
-if (savedUser) {
-  state.user = savedUser;
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+
+loadSession();
+if (state.user && state.token) {
   appShell.classList.remove('hidden');
   authScreen.classList.add('hidden');
   refreshData();
+} else {
+  authScreen.classList.remove('hidden');
+  appShell.classList.add('hidden');
 }
