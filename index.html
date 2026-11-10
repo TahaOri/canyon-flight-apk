@@ -46,7 +46,7 @@ function buildCanyon(){
  for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(rand(10,24),rand(28,60),5),mat(i%2?0x80675e:0x9b7663));m.position.set(rand(-100,100),rand(5,18),-150-rand(0,240));scene.add(m)}
 }
 function buildPlane(){
- plane=new THREE.Group();const fuselage=new THREE.Mesh(new THREE.CapsuleGeometry(.37,1.7,4,8),mat(0xf4eee2,.38,.24));fuselage.rotation.x=Math.PI/2;plane.add(fuselage);
+ plane=new THREE.Group();const fuselage=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,2.4,12),mat(0xf4eee2,.38,.24));fuselage.rotation.x=Math.PI/2;plane.add(fuselage);
  const nose=new THREE.Mesh(new THREE.ConeGeometry(.38,.9,12),mat(0xc9382d,.4,.15));nose.rotation.x=-Math.PI/2;nose.position.z=-1.38;plane.add(nose);
  const wing=new THREE.Mesh(new THREE.BoxGeometry(3.35,.13,.85),mat(0xd84b3e,.4,.16));wing.position.set(0,-.02,-.1);plane.add(wing);
  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.25,.1,.42),mat(0xd84b3e,.4,.12));tail.position.set(0,.05,.92);plane.add(tail);
