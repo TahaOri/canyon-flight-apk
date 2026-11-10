@@ -19,9 +19,17 @@ if (!fs.existsSync(sourceHtml)) {
 fs.mkdirSync(lib, { recursive: true });
 fs.copyFileSync(three, path.join(lib, 'three.min.js'));
 
-// Keep the build step in sync with the current game source. Give the player
-// enough steering range to actually reach the canyon collision limits.
+// Keep distant decorative peaks out of the ring flight path: on a mobile
+// perspective view, large foreground silhouettes can visually cover gates.
 let html = fs.readFileSync(sourceHtml, 'utf8');
+const mountainLoop = 'for(let i=0;i<22;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(rand(10,25),rand(24,56),6),mat(i%2?0x81685a:0x9b7964));m.position.set(rand(-100,100),rand(3,20),-170-rand(0,260));scene.add(m);world.push(m)}';
+if (!html.includes(mountainLoop)) {
+  console.error('Could not locate the distant mountain decoration in index.html.');
+  process.exit(1);
+}
+html = html.replace(mountainLoop, '');
+
+// Give the player enough steering range to reach the canyon collision limits.
 const oldSteering = 'desiredX=tx*6.25,desiredY=ty*3.65';
 const newSteering = 'desiredX=tx*7.2,desiredY=ty*5.2';
 if (html.includes(oldSteering)) {
@@ -39,4 +47,4 @@ for (const required of ['function finish(', 'از حلقه جا ماندی', 'ب
 }
 
 fs.writeFileSync(path.join(out, 'index.html'), html);
-console.log('Web app prepared in www/ with the current game, crash rules, and mobile steering range.');
+console.log('Web app prepared with clear gate visibility and reachable mobile collision limits.');
