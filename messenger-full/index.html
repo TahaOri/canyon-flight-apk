@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>هم‌پیام</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="authScreen" class="auth-screen">
+      <div class="auth-card">
+        <div class="auth-brand">هم‌پیام</div>
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-mode="login">ورود</button>
+          <button class="auth-tab" data-mode="register">ثبت‌نام</button>
+        </div>
+
+        <form id="loginForm" class="auth-form active">
+          <input id="loginUsername" placeholder="نام کاربری" required />
+          <input id="loginPassword" type="password" placeholder="رمز عبور" required />
+          <button type="submit">ورود</button>
+        </form>
+
+        <form id="registerForm" class="auth-form">
+          <input id="registerName" placeholder="نام کامل" required />
+          <input id="registerUsername" placeholder="نام کاربری" required />
+          <input id="registerPhone" placeholder="شماره تماس" required />
+          <input id="registerPassword" type="password" placeholder="رمز عبور" required />
+          <button type="submit">ساخت حساب</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="appShell" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="brand-row">
+          <div class="brand-wrap">
+            <div class="brand-badge">H</div>
+            <div>
+              <div class="brand-name">هم‌پیام</div>
+              <div class="brand-sub">پروژه‌ی کامل</div>
+            </div>
+          </div>
+          <button id="newChatBtn" class="icon-btn" aria-label="چت جدید">＋</button>
+        </div>
+
+        <div class="search-box">
+          <span>⌕</span>
+          <input id="searchInput" type="text" placeholder="جست‌وجو" />
+        </div>
+
+        <div class="sidebar-tabs">
+          <button class="tab active" data-tab="all">همه</button>
+          <button class="tab" data-tab="direct">شخصی</button>
+          <button class="tab" data-tab="groups">گروه</button>
+        </div>
+
+        <div id="chatList" class="chat-list"></div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="chat-header">
+          <div class="chat-user">
+            <div class="avatar large" id="headerAvatar">A</div>
+            <div>
+              <div class="user-name" id="headerName">انتخاب کنید</div>
+              <div class="status-line" id="headerStatus">وضعیت</div>
+            </div>
+          </div>
+          <div class="chat-actions">
+            <button class="icon-btn" aria-label="جست‌وجو">⌕</button>
+            <button class="icon-btn" aria-label="تماس">☎</button>
+            <button class="icon-btn" aria-label="بیشتر">⋮</button>
+          </div>
+        </header>
+
+        <section id="chatView" class="chat-view">
+          <div id="messageContainer" class="message-container"></div>
+          <div class="composer">
+            <button class="attach-btn" id="emojiBtn">😊</button>
+            <button class="attach-btn" id="attachBtn">＋</button>
+            <textarea id="composerInput" rows="1" placeholder="پیام خود را بنویسید..."></textarea>
+            <button id="sendBtn" class="send-btn">ارسال</button>
+          </div>
+        </section>
+      </main>
+
+      <aside class="detail-panel">
+        <div class="detail-card profile-card">
+          <div class="avatar huge" id="detailAvatar">A</div>
+          <div class="detail-name" id="detailName">نام</div>
+          <div class="detail-status" id="detailStatus">آنلاین</div>
+        </div>
+
+        <div class="detail-card">
+          <div class="panel-title">گزینه‌ها</div>
+          <div class="option-list">
+            <button>پروفایل</button>
+            <button>تنظیمات</button>
+            <button>حریم خصوصی</button>
+            <button>خروج</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="contactModal" class="modal hidden">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3>انتخاب مخاطب</h3>
+          <button id="closeModalBtn" class="icon-btn">✕</button>
+        </div>
+        <div id="contactList" class="contact-list"></div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
