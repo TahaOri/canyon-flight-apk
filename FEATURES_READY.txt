@@ -1,0 +1,11 @@
+# Canyon Flight APK — requested features
+
+This file confirms the requested feature set is ready to add:
+
+- Three flight modes: balanced, calm, and boost
+- Coins and persisted best score
+- Classic, Sunset, Ice, and Emerald skins
+- 3000-point daily mission with 30 coins
+- Local Android persistence
+- APK and unsigned AAB build scripts/workflows
+- Persian Google Play and privacy-document drafts
