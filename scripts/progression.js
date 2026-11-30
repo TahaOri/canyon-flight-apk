@@ -38,11 +38,11 @@
 
   function saveProgress() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (error) { console.warn(error); }
-    renderUI();
+    if (typeof renderUI === 'function') renderUI();
   }
 
   function applySkin() {
-    if (!plane || !plane.traverse) return;
+    if (typeof plane === 'undefined' || !plane?.traverse) return;
     const color = SKINS[save.skin].color;
     plane.traverse((part) => {
       if (!part.isMesh || !part.material) return;
@@ -91,15 +91,19 @@
   }
 
   function renderUI() {
-    document.getElementById('coinCount').textContent = fa(save.coins);
-    document.getElementById('flightMode').value = save.mode;
+    const coinCount = document.getElementById('coinCount');
+    if (coinCount) coinCount.textContent = fa(save.coins);
+    const modeSelect = document.getElementById('flightMode');
+    if (modeSelect) modeSelect.value = save.mode;
 
     resetMission();
-    document.getElementById('dailyMission').innerHTML = save.missionClaimed
+    const mission = document.getElementById('dailyMission');
+    if (mission) mission.innerHTML = save.missionClaimed
       ? '✅ مأموریت امروز دریافت شد'
-      : `مأموریت روزانه: امتیاز ۳۰۰۰ — پاداش ۳۰ سکه<br>پیشرفت: ${fa(score)} / ۳۰۰۰`;
+      : `مأموریت روزانه: امتیاز ۳۰۰۰ — پاداش ۳۰ سکه<br>پیشرفت: ${typeof score === 'number' ? fa(score) : '۰'} / ۳۰۰۰`;
 
     const rows = document.getElementById('skinRows');
+    if (!rows) return;
     rows.replaceChildren();
     for (const [id, skin] of Object.entries(SKINS)) {
       const owned = save.owned.includes(id);
@@ -125,7 +129,8 @@
     }
   }
 
-  document.getElementById('flightMode').onchange = (event) => {
+  const modeSelect = document.getElementById('flightMode');
+  modeSelect.onchange = (event) => {
     save.mode = MODES[event.target.value] ? event.target.value : 'balanced';
     saveProgress();
   };
@@ -133,46 +138,53 @@
   document.getElementById('shopClose').onclick = () => shop.classList.remove('open');
   shop.onclick = (event) => { if (event.target === shop) shop.classList.remove('open'); };
 
-  const originalStart = start;
-  start = function (...args) {
-    flightRewarded = false;
-    resetMission();
-    const result = originalStart.apply(this, args);
-    applySkin();
-    return result;
-  };
+  if (typeof start === 'function') {
+    const originalStart = start;
+    start = function (...args) {
+      flightRewarded = false;
+      resetMission();
+      const result = originalStart.apply(this, args);
+      applySkin();
+      return result;
+    };
+  }
 
-  const originalFinish = finish;
-  finish = function (...args) {
-    if (state === 'play' && !flightRewarded) {
-      flightRewarded = true;
-      const finalScore = Math.max(0, Math.floor(score));
-      const earned = Math.max(1, Math.floor(finalScore / 500));
-      save.coins += earned;
-      save.best = Math.max(save.best, finalScore, Number(best) || 0);
-      best = save.best;
-      try { localStorage.setItem('canyon-flight-best', String(save.best)); } catch { /* unavailable */ }
-      saveProgress();
-      setTimeout(() => alert(`پرواز تمام شد! ${earned} سکه گرفتی 🪙`), 180);
-    }
-    return originalFinish.apply(this, args);
-  };
+  if (typeof finish === 'function') {
+    const originalFinish = finish;
+    finish = function (...args) {
+      if (typeof state !== 'undefined' && state === 'play' && !flightRewarded) {
+        flightRewarded = true;
+        const finalScore = Math.max(0, Math.floor(typeof score === 'number' ? score : 0));
+        const earned = Math.max(1, Math.floor(finalScore / 500));
+        save.coins += earned;
+        save.best = Math.max(save.best, finalScore, typeof best === 'number' ? best : 0);
+        if (typeof best !== 'undefined') best = save.best;
+        try { localStorage.setItem('canyon-flight-best', String(save.best)); } catch { /* unavailable */ }
+        saveProgress();
+        setTimeout(() => alert(`پرواز تمام شد! ${earned} سکه گرفتی 🪙`), 180);
+      }
+      return originalFinish.apply(this, args);
+    };
+  }
 
-  const originalUpdate = update;
-  update = function (dt) {
-    const mode = MODES[save.mode] || MODES.balanced;
-    const skin = SKINS[save.skin] || SKINS.classic;
-    const previousScore = score;
-    const result = originalUpdate.call(this, dt * mode.speed * skin.speed);
-    if (score > previousScore) score = previousScore + (score - previousScore) * mode.score * skin.score;
-
-    if (!save.missionClaimed && score >= 3000) {
-      save.missionClaimed = true;
-      save.coins += 30;
-      saveProgress();
-    }
-    return result;
-  };
+  if (typeof update === 'function') {
+    const originalUpdate = update;
+    update = function (dt) {
+      const mode = MODES[save.mode] || MODES.balanced;
+      const skin = SKINS[save.skin] || SKINS.classic;
+      const previousScore = typeof score === 'number' ? score : 0;
+      const result = originalUpdate.call(this, dt * mode.speed * skin.speed);
+      if (typeof score === 'number' && score > previousScore) {
+        score = previousScore + (score - previousScore) * mode.score * skin.score;
+      }
+      if (!save.missionClaimed && typeof score === 'number' && score >= 3000) {
+        save.missionClaimed = true;
+        save.coins += 30;
+        saveProgress();
+      }
+      return result;
+    };
+  }
 
   applySkin();
   renderUI();
