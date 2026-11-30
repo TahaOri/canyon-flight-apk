@@ -7,8 +7,9 @@ const lib = path.join(out, 'lib');
 const sourceHtml = path.join(root, 'index.html');
 const three = path.join(root, 'node_modules', 'three', 'build', 'three.min.js');
 const progression = path.join(__dirname, 'progression.js');
+const homeStep1 = path.join(__dirname, 'home-step1.js');
 
-for (const [file, description] of [[three, 'Three.js'], [sourceHtml, 'index.html'], [progression, 'progression.js']]) {
+for (const [file, description] of [[three, 'Three.js'], [sourceHtml, 'index.html'], [progression, 'progression.js'], [homeStep1, 'home-step1.js']]) {
   if (!fs.existsSync(file)) {
     console.error(`${description} is missing. Run npm install first.`);
     process.exit(1);
@@ -21,7 +22,7 @@ fs.copyFileSync(three, path.join(lib, 'three.min.js'));
 let html = fs.readFileSync(sourceHtml, 'utf8');
 
 // Remove distant decorative peaks that may obscure the ring flight path on phones.
-const mountainLoop = /for\(let i=0;i<22;i\+\+\)\{const m=new THREE\.Mesh\(new THREE\.ConeGeometry\(rand\(10,25\),rand\(24,56\),6\),mat\(i%2\?0x81685a:0x9b7964\)\);m\.position\.set\(rand\(-100,100\),rand\(3,20\),-170-rand\([^;]+?\)\);scene\.add\(m\)\}/;
+const mountainLoop = /for\(let i=0;i<22;i\+\+\)\{const m=new THREE\.Mesh\(new THREE\.ConeGeometry\(rand\(10,25\),rand\(24,56\),6\),mat\(i%2\?0x81685a:0x9b7964\)\);m\.position\.set\(rand\(-100,100\),rand\(3,20\),-170-rand\(0,260\)\);scene\.add\(m\);world\.push\(m\)\}/;
 html = html.replace(mountainLoop, '');
 
 // Improve steering coverage on narrow and landscape Android screens.
@@ -40,6 +41,10 @@ if (closeAt < 0) {
   process.exit(1);
 }
 
-html = html.slice(0, closeAt) + '\n' + fs.readFileSync(progression, 'utf8') + '\n' + html.slice(closeAt);
+html = html.slice(0, closeAt)
+  + '\n' + fs.readFileSync(progression, 'utf8')
+  + '\n' + fs.readFileSync(homeStep1, 'utf8')
+  + '\n' + html.slice(closeAt);
+
 fs.writeFileSync(path.join(out, 'index.html'), html);
-console.log('Prepared the responsive game web bundle.');
+console.log('Prepared the responsive game web bundle with the step 1 home menu.');
