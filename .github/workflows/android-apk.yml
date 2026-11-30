@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK and unsigned AAB
 
 on:
   workflow_dispatch:
@@ -11,14 +11,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Get source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -27,24 +29,32 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Prepare game
+      - name: Build web game
         run: npm run build
 
-      - name: Create Android project
+      - name: Add Android project
         run: npx cap add android
 
-      - name: Sync Android project
+      - name: Sync Capacitor project
         run: npx cap sync android
 
-      - name: Build APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Build APK and unsigned AAB
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease
 
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: canyon-flight-debug-apk
+          name: canyon-flight-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Upload unsigned AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: canyon-flight-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
