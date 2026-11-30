@@ -11,7 +11,7 @@
   };
 
   let save={mode:'rings'};
-  try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}catch(e){}}
+  try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch(e){}
   if(!MODES[save.mode])save.mode='rings';
 
   const style=document.createElement('style');
@@ -24,15 +24,14 @@
   document.head.appendChild(style);
 
   const panel=document.createElement('section');
-  panel.id='modeStep3';
-  panel.setAttribute('aria-label','انتخاب حالت مسابقه');
+  panel.id='modeStep3';panel.setAttribute('aria-label','انتخاب حالت مسابقه');
   panel.innerHTML=`<div class="mode-head"><button id="modeBack" type="button">← خانه</button><h2>انتخاب حالت پرواز</h2><span></span></div><div class="mode-grid" id="modeGrid"></div><div class="mode-start"><button id="modeLaunch" type="button">شروع مسابقه</button></div>`;
   document.body.appendChild(panel);
 
   function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
   function render(){
     const grid=document.getElementById('modeGrid');grid.replaceChildren();
-    for(const [id,m] of Object.entries(MODES){
+    for(const [id,m] of Object.entries(MODES)){
       const card=document.createElement('article');
       card.className='mode-card'+(save.mode===id?' selected':'');card.style.setProperty('--accent',m.color);
       card.innerHTML=`<span class="mode-tag">${m.tag}</span><div class="mode-icon">${m.icon}</div><h3>${m.name}</h3><p>${m.desc}</p><div class="mode-meta"><span>🎯 ${m.goal}</span><span>◆ ${m.difficulty}</span></div>`;

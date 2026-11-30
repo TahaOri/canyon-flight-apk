@@ -10,8 +10,9 @@ const progression = path.join(__dirname, 'progression.js');
 const homeStep1 = path.join(__dirname, 'home-step1.js');
 const shopStep2 = path.join(__dirname, 'shop-step2.js');
 const modeStep3 = path.join(__dirname, 'mode-step3.js');
+const modeStep4 = path.join(__dirname, 'mode-step4.js');
 
-for (const [file, description] of [[three, 'Three.js'], [sourceHtml, 'index.html'], [progression, 'progression.js'], [homeStep1, 'home-step1.js'], [shopStep2, 'shop-step2.js'], [modeStep3, 'mode-step3.js']]) {
+for (const [file, description] of [[three, 'Three.js'], [sourceHtml, 'index.html'], [progression, 'progression.js'], [homeStep1, 'home-step1.js'], [shopStep2, 'shop-step2.js'], [modeStep3, 'mode-step3.js'], [modeStep4, 'mode-step4.js']]) {
   if (!fs.existsSync(file)) {
     console.error(`${description} is missing. Run npm install first.`);
     process.exit(1);
@@ -45,7 +46,8 @@ html = html.slice(0, closeAt)
   + '\n' + fs.readFileSync(homeStep1, 'utf8')
   + '\n' + fs.readFileSync(shopStep2, 'utf8')
   + '\n' + fs.readFileSync(modeStep3, 'utf8')
+  + '\n' + fs.readFileSync(modeStep4, 'utf8')
   + '\n' + html.slice(closeAt);
 
 fs.writeFileSync(path.join(out, 'index.html'), html);
-console.log('Prepared the responsive game bundle with mode selection.');
+console.log('Prepared the responsive game bundle with four playable modes.');
